@@ -39,7 +39,9 @@ function isLeaf(item: NavItem): item is LeafItem {
 
 // roles: if defined, only those roles see this item. Undefined = all roles.
 const navItems: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["ADMIN"] },
+  // Every role: the dashboard's "Sales by salesperson" card is for the
+  // whole team. Its P&L/cash-flow sections remain ADMIN-only on the page.
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   {
     label: "Sales & Payments",
     icon: FileText,
