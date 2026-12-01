@@ -4,6 +4,29 @@ All notable changes to La Cuevita Accounting are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] — Sales by salesperson on the dashboard (2026-11-30)
+
+### Added
+- **Sales by salesperson** card on the Dashboard: each salesperson's total
+  invoiced (incl. tax and fees) and invoice count, by the "Salesperson"
+  chosen on each invoice. Switch between **Week** (Mon–Sun), **Month** and
+  **Quarter** (calendar quarters), and page back to earlier periods.
+  Invoices with no salesperson show as an "Unassigned" row so the table
+  always adds up to the company total; the viewer's own row is marked "You".
+- New read-only endpoint `GET /api/dashboard/sales-by-salesperson`
+  (`?period=week|month|quarter&offset=0|-1|…&tz=<IANA zone>`). Open to every
+  role, and to API keys with the existing `performance` scope. Returns
+  totals and counts only — never commission.
+
+### Changed
+- The Dashboard link in the sidebar is now shown to every role (was ADMIN
+  only). MANAGER and SALES see only the Sales by salesperson card there;
+  quick actions, the cash-flow chart and Profit & Loss remain ADMIN-only on
+  the page, exactly as before.
+- Unchanged on purpose: `/api/performance` (commission leaderboard) and
+  `/api/dashboard` (P&L) keep their ADMIN/MANAGER-only gates, and non-ADMIN
+  users still land on Invoices after login.
+
 ## [Unreleased] — Invoice/estimate list ordering (2026-08-29, revised 2026-08-31)
 
 The "All invoices" list (and its Bills/Estimates siblings) sorted rows by

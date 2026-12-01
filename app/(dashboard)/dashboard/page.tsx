@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import InteractiveTrendChart, { type ChartPoint, type Granularity } from "@/components/InteractiveTrendChart";
 import DailySalesCard, { type TodaySales } from "@/components/DailySalesCard";
+import SalesByPersonCard from "@/components/SalesByPersonCard";
 import { formatCurrency } from "@/lib/money";
 
 interface DashboardData {
@@ -90,6 +91,10 @@ export default function DashboardPage() {
   const [chartGranularity, setChartGranularity] = useState<Granularity>("monthly");
   const [loading, setLoading] = useState(true);
   const [granularity, setGranularity] = useState<Granularity>("monthly");
+  // Server-verified role, reported by the sales-by-salesperson request (same
+  // DB-backed role lib/api.ts enforces). Until it arrives, fall back to the
+  // client session's role so an ADMIN doesn't see the P&L flicker in.
+  const [viewerRole, setViewerRole] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -141,6 +146,12 @@ export default function DashboardPage() {
 
   const profitPositive = data ? parseFloat(data.netProfit) >= 0 : true;
   const firstName = (session?.user?.name ?? "").split(" ")[0];
+  const sessionRole = (session?.user as { role?: string } | undefined)?.role ?? null;
+  // The dashboard is now open to every role (for Sales by salesperson), but
+  // the quick actions, cash-flow chart and P&L stay exactly as before:
+  // ADMIN only -- the sidebar used to hide this whole page from MANAGER and
+  // SALES, and that company-financials visibility hasn't changed.
+  const isAdmin = (viewerRole ?? sessionRole) === "ADMIN";
 
   return (
     <div className="space-y-8 max-w-7xl">
@@ -152,6 +163,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Quick action cards */}
+      {isAdmin && (
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {QUICK_ACTIONS.map(({ href, label, icon: Icon, bg, text, iconBg }) => (
           <Link
@@ -166,8 +178,13 @@ export default function DashboardPage() {
           </Link>
         ))}
       </div>
+      )}
+
+      {/* Sales by salesperson -- every role */}
+      <SalesByPersonCard onViewerRole={setViewerRole} />
 
       {/* Insights */}
+      {isAdmin && (
       <div>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-2xl font-bold text-gray-900">Insights for you</h2>
@@ -201,9 +218,10 @@ export default function DashboardPage() {
               </div>
             )}
       </div>
+      )}
 
       {/* P&L summary */}
-      {data && (
+      {isAdmin && data && (
         <div>
           <h2 className="text-2xl font-bold text-gray-900 mb-4">Profit & Loss</h2>
           <div className="card">
