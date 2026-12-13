@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireAuth, requireReadAccess, scopeInvoicesToOwnEmployee } from "@/lib/api";
+import { requireAuth, requireReadAccess, scopeInvoicesToOwnEmployee, NO_MATCHING_EMPLOYEE_ID } from "@/lib/api";
 import { syncProductCatalog } from "@/lib/product-catalog";
 import { writeAuditLog, extractMeta, actorFromSession } from "@/lib/audit";
 import { computeLineTotals } from "@/lib/money";
@@ -170,6 +170,25 @@ export async function POST(request: Request) {
   if (guard.user.role === "SALES") {
     const scope = await scopeInvoicesToOwnEmployee(guard);
     employeeId = scope?.employeeId ?? null;
+    // No Employee record has this login's email, so there's nobody to credit
+    // the sale to. Say exactly that -- this used to fall through to the
+    // "Selected sales rep no longer exists" check below, which blamed the
+    // dropdown the user picked from (and which the server ignores for SALES
+    // anyway), so neither the user nor the admin could tell what to fix.
+    // Real case: login "sama@…" vs Employee record "Samary@…".
+    if (employeeId === NO_MATCHING_EMPLOYEE_ID) {
+      const loginEmail = guard.user.email ?? "(no email)";
+      return NextResponse.json(
+        {
+          error:
+            `Your login (${loginEmail}) isn't linked to a sales rep yet, so this invoice can't be credited to you. ` +
+            `Ask an admin to open Team → Employees and set your Employee record's email to exactly ${loginEmail}.`,
+          code: "sales_rep_not_linked",
+          loginEmail,
+        },
+        { status: 400 }
+      );
+    }
   }
 
   // customerId and employeeId are foreign keys the DB will happily reject
